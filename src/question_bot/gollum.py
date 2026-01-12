@@ -15,7 +15,7 @@ def _set_env(key: str):
 
 _set_env("GOOGLE_API_KEY")
 
-
+#write all files in the current working directory to buffer.txt
 cwd_files=os.listdir(os.getcwd())
 try:
     with open('buffer.txt','w') as buffer_handler:
@@ -33,25 +33,29 @@ try:
 except FileNotFoundError as e:
     print(e,":\n retry")
 
+
 docs_list=[]
 try:
     with open('buffer.txt','r') as buffer_handler:
         docs_list=[buffer_handler.read().split('\nDELIMITER-TRAVERSAL\n ')]
 except:
-    print("oops i did it again")
+    print("error: unable to write to file")
+
+#split text
 text_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
     chunk_size=100, chunk_overlap=50
 )
 with open('buffer.txt','r') as f:
-    doc_splits = text_splitter.split_text(f.read())
+    doc_splits = text_splitter.split_text(f.read())# docsplits now has the contents of buffer, split into chunks
+#using google-genai embeddings
 vectorstore = InMemoryVectorStore.from_texts(
     texts=doc_splits, embedding=GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
 )
 
-retriever = vectorstore.as_retriever()
+retriever = vectorstore.as_retriever()#VectorStoreRetriever
 
 from langchain.tools import tool
-
+#tool node to retrieve information
 @tool
 def retrieve_blog_posts(query: str) -> str:
     """Search and return information about files given. each file is the content between start of file: file-name and end of file: file-name"""
@@ -73,10 +77,10 @@ def generate_query_or_respond(state: MessagesState):
         .bind_tools([retriever_tool]).invoke(state["messages"])  
     )
     return {"messages": [response]}
-#potato
+
 from pydantic import BaseModel, Field
 from typing import Literal
-
+#grade files to check for relevance
 GRADE_PROMPT = (
     "You are a grader assessing relevance of a retrieved document to a user question. \n "
     "Here is the retrieved document: \n\n {context} \n\n"
@@ -93,7 +97,7 @@ class GradeDocuments(BaseModel):
         description="Relevance score: 'yes' if relevant, or 'no' if not relevant"
     )
 
-
+#using gemini-2.5-flash by default
 grader_model = init_chat_model("google_genai:gemini-2.5-flash", temperature=0)
 
 
@@ -117,7 +121,7 @@ def grade_documents(
         return "generate_answer"
     else:
         return "rewrite_question"
-
+#rewrite user prompt if needed
 REWRITE_PROMPT = (
     "Look at the input and try to reason about the underlying semantic intent / meaning.\n"
     "Here is the initial question:"
@@ -144,7 +148,7 @@ GENERATE_PROMPT = (
     "Context: {context}"
 )
 
-
+#final node, generates a response
 def generate_answer(state: MessagesState):
     """Generate an answer."""
     question = state["messages"][0].content
@@ -152,7 +156,7 @@ def generate_answer(state: MessagesState):
     prompt = GENERATE_PROMPT.format(question=question, context=context)
     response = response_model.invoke([{"role": "user", "content": prompt}])
     return {"messages": [response]}
-
+#defining the workflow and compiling the agent
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 
