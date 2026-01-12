@@ -1,0 +1,17 @@
+[project.scripts]
+gollum = "question_bot.cli:app"
+[project]
+name = "gollum"
+version = "2020.0.0"
+dependencies = [
+    "typer",
+    "langchain_community",
+    "langchain_text_splitters",
+    "langchain_core",
+    "langchain_google_genai",
+    "langgraph",
+    "langchain",
+    "pydantic",
+    "typing",
+    "tiktoken",
+]

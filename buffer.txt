@@ -1,0 +1,17 @@
+start of file: file1.py----------------
+    
+
+class leclerccc:
+    @staticmethod
+    def func1():
+        return "charlesss leclercccccc"
+
+end of file: file1.py----------------
+DELIMITER-TRAVERSAL
+start of file: file2.py----------------
+from file1 import leclerccc
+print(leclerccc.func1())
+
+
+end of file: file2.py----------------
+DELIMITER-TRAVERSAL
